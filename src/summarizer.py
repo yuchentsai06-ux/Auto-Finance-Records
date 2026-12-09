@@ -18,7 +18,8 @@ def _filter_allowed(values: Any, allowed: List[str]) -> List[str]:
         return []
     return [v for v in values if v in allowed]
 
-def _fallback_payload(today: str, reason: str) -> Dict[str, Any]:
+def _fallback_payload(today: str, reason: str, market_text: str = "", news_text: str = "") -> Dict[str, Any]:
+    """AI 摘要失敗時仍保留原始數據與新聞標題，讓這一天的紀錄不會是空的。"""
     return {
         "紀錄標題": f"{today} 每日經濟紀錄",
         "日期": today,
@@ -30,9 +31,9 @@ def _fallback_payload(today: str, reason: str) -> Dict[str, Any]:
         "自訂標籤": ["待追蹤", "總經"],
         "股市摘要": f"自動摘要失敗，需人工檢查。原因：{reason}",
         "總經摘要": "請人工補充利率、匯率、通膨、央行與債券市場資訊。",
-        "新聞重點": "請人工補充 5–8 則重要新聞。",
+        "新聞重點": news_text[:1900] or "請人工補充 5–8 則重要新聞。",
         "新動向/趨勢": "請人工補充產業與市場趨勢。",
-        "關鍵數據": "請人工檢查 yfinance 數據。",
+        "關鍵數據": market_text[:1900] or "請人工檢查 yfinance 數據。",
         "影響分析": "請人工補充市場邏輯。",
         "觀察清單": "請人工補充明日與下週觀察重點。",
         "可能風險": "資料來源或模型摘要失敗。",
@@ -133,4 +134,4 @@ def summarize_daily_report(
         payload["Codex狀態"] = "已由 Codex 寫入"
         return payload
     except Exception as exc:
-        return _fallback_payload(today, str(exc))
+        return _fallback_payload(today, str(exc)[:300], market_text, news_text)
