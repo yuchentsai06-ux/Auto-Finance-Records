@@ -106,7 +106,7 @@ python src/main.py
 
 ## 常見問題
 
-- **Notion 出現「自動摘要失敗」**：多半是 OpenAI API 額度用完（錯誤碼 429 insufficient_quota）。到 OpenAI 後台加值，或在 Secrets 改用其他金鑰。摘要失敗時，紀錄仍會寫入原始市場數據與新聞標題。
+- **沒有 OpenAI 額度也能用**：沒設定 `OPENAI_API_KEY`，或 AI 摘要失敗（例如 429 insufficient_quota），會改用不需要 AI 的版本：寫入指數、總經數據與新聞標題，依台股與 S&P 500 漲跌標示市場方向，判斷類欄位留給自己補。想恢復 AI 摘要，到 OpenAI 後台加值後即可。
 - **排程沒有跑**：公開 repo 連續 60 天沒有 commit，GitHub 會自動停用排程。到 Actions → Daily Economy Notion Bot 按 Enable workflow。
 
 ## 注意

@@ -6,7 +6,7 @@ load_dotenv()
 
 @dataclass(frozen=True)
 class Settings:
-    openai_api_key: str
+    openai_api_key: str | None
     notion_token: str
     notion_daily_database_id: str
     notion_macro_database_id: str | None
@@ -17,7 +17,6 @@ class Settings:
 
 def get_settings() -> Settings:
     required = {
-        "OPENAI_API_KEY": os.getenv("OPENAI_API_KEY"),
         "NOTION_TOKEN": os.getenv("NOTION_TOKEN"),
         "NOTION_DAILY_DATABASE_ID": os.getenv("NOTION_DAILY_DATABASE_ID"),
     }
@@ -26,7 +25,7 @@ def get_settings() -> Settings:
         raise RuntimeError(f"Missing required environment variables: {', '.join(missing)}")
 
     return Settings(
-        openai_api_key=required["OPENAI_API_KEY"],
+        openai_api_key=os.getenv("OPENAI_API_KEY") or None,
         notion_token=required["NOTION_TOKEN"],
         notion_daily_database_id=required["NOTION_DAILY_DATABASE_ID"],
         notion_macro_database_id=os.getenv("NOTION_MACRO_DATABASE_ID"),

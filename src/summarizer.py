@@ -42,14 +42,83 @@ def _fallback_payload(today: str, reason: str, market_text: str = "", news_text:
         "Codex狀態": "需人工檢查",
     }
 
+def _pct(snapshot: Dict[str, Dict[str, Any]], name: str):
+    item = (snapshot or {}).get(name) or {}
+    return item.get("change_pct")
+
+def _fmt_line(snapshot: Dict[str, Dict[str, Any]], name: str) -> str:
+    item = (snapshot or {}).get(name) or {}
+    if item.get("close") is None:
+        return f"{name}：無資料"
+    pct = item.get("change_pct")
+    pct_text = f"{pct:+.2f}%" if isinstance(pct, (int, float)) else "—"
+    return f"{name}：{item['close']:,}（{pct_text}）"
+
+def rule_based_payload(
+    today: str,
+    snapshot: Dict[str, Dict[str, Any]],
+    news_items: List[Dict[str, str]],
+    reason: str = "",
+) -> Dict[str, Any]:
+    """不需要 AI 的版本：直接用數據與新聞標題產生紀錄，判斷欄位留給自己補。"""
+    tw, us = _pct(snapshot, "台股加權指數"), _pct(snapshot, "S&P 500")
+    moves = [x for x in (tw, us) if isinstance(x, (int, float))]
+    if moves and all(x >= 0.5 for x in moves):
+        direction = "偏多"
+    elif moves and all(x <= -0.5 for x in moves):
+        direction = "偏空"
+    elif moves:
+        direction = "震盪"
+    else:
+        direction = "觀望"
+
+    equities = ["台股加權指數", "櫃買指數", "S&P 500", "Nasdaq", "Dow Jones", "費半", "台積電", "NVIDIA"]
+    macro = ["US 10Y Yield", "DXY", "VIX", "WTI Oil", "Gold", "USD/TWD"]
+    vix = (snapshot or {}).get("VIX", {}).get("close")
+    risks = "VIX 高於 25，市場波動偏高。" if isinstance(vix, (int, float)) and vix > 25 else "請自行補充。"
+
+    headlines = [
+        f"{i}. {n.get('title', '')}（{n.get('source', '')}）"
+        for i, n in enumerate(news_items[:8], start=1)
+    ]
+    note = "本日為自動數據紀錄（未使用 AI 摘要）。"
+    if reason:
+        note += f" AI 摘要未執行：{reason[:150]}"
+
+    return {
+        "紀錄標題": f"{today} 每日經濟紀錄",
+        "日期": today,
+        "類型": "每日紀錄",
+        "市場方向": direction,
+        "重要程度": "中",
+        "主要市場": ["台股", "美股", "全球", "債券", "外匯", "商品"],
+        "產業主題": ["半導體", "政策/央行"],
+        "自訂標籤": ["待追蹤", "台股", "美股", "總經"],
+        "股市摘要": "\n".join(_fmt_line(snapshot, n) for n in equities),
+        "總經摘要": "\n".join(_fmt_line(snapshot, n) for n in macro),
+        "新聞重點": "\n".join(headlines) or "今日未抓到新聞。",
+        "新動向/趨勢": "請自行補充。",
+        "關鍵數據": "\n".join(_fmt_line(snapshot, n) for n in (snapshot or {}).keys())[:1900],
+        "影響分析": "請自行補充。",
+        "觀察清單": "請自行補充。",
+        "可能風險": risks,
+        "個人想法": "（自己補上今天的觀察）",
+        "資料來源": "yfinance, RSS feeds",
+        "Codex狀態": "待整理",
+    }
+
 def summarize_daily_report(
     *,
-    client: OpenAI,
+    client: OpenAI | None,
     model: str,
     today: str,
     market_text: str,
     news_text: str,
+    market_snapshot: Dict[str, Dict[str, Any]] | None = None,
+    news_items: List[Dict[str, str]] | None = None,
 ) -> Dict[str, Any]:
+    if client is None:
+        return rule_based_payload(today, market_snapshot or {}, news_items or [], "未設定 OPENAI_API_KEY")
     system = (
         "你是財金系學生的市場研究助理。"
         "你要根據市場數據與新聞，產生可寫入 Notion 的繁體中文每日經濟紀錄。"
@@ -134,4 +203,6 @@ def summarize_daily_report(
         payload["Codex狀態"] = "已由 Codex 寫入"
         return payload
     except Exception as exc:
+        if market_snapshot is not None:
+            return rule_based_payload(today, market_snapshot, news_items or [], str(exc))
         return _fallback_payload(today, str(exc)[:300], market_text, news_text)
