@@ -67,17 +67,7 @@ NOTION_DAILY_DATABASE_ID
 NOTION_MACRO_DATABASE_ID
 ```
 
-你的 Notion Daily database ID：
-
-```txt
-f93b0487-d5a9-4ed6-81ef-1450e7c3b5cb
-```
-
-你的 Macro Dashboard database ID：
-
-```txt
-bc474511-d566-41bd-a6ea-314fbf90a93f
-```
+database ID 請放在 GitHub Secrets，不要寫進 README。
 
 ## 3. GitHub Actions 排程
 
@@ -113,6 +103,11 @@ python src/main.py
 ```txt
 請閱讀這個 repo，幫我檢查 daily economy notion bot 是否可以每天抓市場數據、新聞，使用 OpenAI 摘要，並寫入 Notion。請特別確認 Notion 欄位名稱、多選欄位格式、GitHub Actions secrets、錯誤處理與 README 是否完整。如果有問題請直接修改。
 ```
+
+## 常見問題
+
+- **沒有 OpenAI 額度也能用**：沒設定 `OPENAI_API_KEY`，或 AI 摘要失敗（例如 429 insufficient_quota），會改用不需要 AI 的版本：寫入指數、總經數據與新聞標題，依台股與 S&P 500 漲跌標示市場方向，判斷類欄位留給自己補。想恢復 AI 摘要，到 OpenAI 後台加值後即可。
+- **排程沒有跑**：公開 repo 連續 60 天沒有 commit，GitHub 會自動停用排程。到 Actions → Daily Economy Notion Bot 按 Enable workflow。
 
 ## 注意
 

@@ -26,13 +26,15 @@ def main() -> None:
     news_text = format_news(news_items)
     print(f"Fetched {len(news_items)} news items")
 
-    openai_client = OpenAI(api_key=settings.openai_api_key)
+    openai_client = OpenAI(api_key=settings.openai_api_key) if settings.openai_api_key else None
     payload = summarize_daily_report(
         client=openai_client,
         model=settings.openai_model,
         today=today,
         market_text=market_text,
         news_text=news_text,
+        market_snapshot=market_snapshot,
+        news_items=news_items,
     )
 
     # Store local debug artifact for GitHub Actions logs if needed.
